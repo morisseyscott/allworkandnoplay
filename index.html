@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Work / Play</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F3;
+    --ink: #111111;
+    --muted: #BBBBBB;
+    --track: #DDDDDD;
+    --font: 'DM Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── DAY TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    padding: 28px 52px 0;
+    position: relative;
+    z-index: 10;
+  }
+  .tab {
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    background: none;
+    border: none;
+    padding: 6px 18px 10px;
+    cursor: pointer;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .tab::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 18px; right: 18px;
+    height: 1px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transition: transform 0.25s ease;
+  }
+  .tab.active { color: var(--ink); font-weight: 500; }
+  .tab.active::after { transform: scaleX(1); }
+  .tab:hover { color: var(--ink); }
+
+  /* ── MAIN LAYOUT ── */
+  .screen {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 520px 1fr;
+    padding: 40px 52px 36px;
+    gap: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── LEFT PANEL ── */
+  .left {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    z-index: 5;
+  }
+
+  .hero {
+    margin-bottom: 32px;
+  }
+  .hero-line {
+    font-size: 52px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .hero-label { color: var(--ink); }
+  .hero-value {
+    font-size: 52px;
+    font-weight: 500;
+    transition: all 0.4s ease;
+  }
+
+  /* ── ACTIVITY BARS ── */
+  .activities {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 32px;
+    flex: 1;
+  }
+  .activity-row { display: flex; flex-direction: column; gap: 5px; }
+  .activity-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: lowercase;
+  }
+  .activity-bar-track {
+    height: 6px;
+    background: var(--track);
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .activity-bar-fill {
+    height: 100%;
+    background: var(--ink);
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* ── SLIDER SECTION ── */
+  .slider-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: end;
+  }
+
+  .slider-block { display: flex; flex-direction: column; gap: 10px; }
+  .slider-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .slider-label span {
+    color: var(--ink);
+    font-weight: 500;
+    font-size: 13px;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--track);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  .ratio-block { display: flex; flex-direction: column; gap: 10px; }
+  .ratio-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .ratio-track {
+    height: 2px;
+    background: var(--track);
+    position: relative;
+  }
+  .ratio-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: var(--ink);
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* ── RIGHT PANEL — BUBBLES ── */
+  .bubble-stage {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0.3) translate(0, 60px);
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
+      width 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+      height 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+      left 8s ease-in-out,
+      top 8s ease-in-out;
+    will-change: transform, opacity, left, top;
+  }
+  .bubble.visible {
+    opacity: 1;
+    transform: scale(1) translate(0, 0);
+  }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchDay(0)">M</button>
+  <button class="tab" onclick="switchDay(1)">T</button>
+  <button class="tab" onclick="switchDay(2)">W</button>
+  <button class="tab" onclick="switchDay(3)">T</button>
+  <button class="tab" onclick="switchDay(4)">F</button>
+  <button class="tab" onclick="switchDay(5)">S</button>
+  <button class="tab" onclick="switchDay(6)">S</button>
+</div>
+
+<div class="screen">
+  <div class="left">
+    <div class="hero">
+      <div class="hero-line">
+        <span class="hero-label">work</span>
+        <span class="hero-value work-val" id="work-display">9h</span>
+      </div>
+      <div class="hero-line">
+        <span class="hero-label">play</span>
+        <span class="hero-value play-val" id="play-display">3h</span>
+      </div>
+    </div>
+
+    <div class="activities" id="activities"></div>
+
+    <div class="slider-section">
+      <div class="slider-block">
+        <div class="slider-label">what if I shifted <span id="shift-label">0</span> hrs to play?</div>
+        <input type="range" id="slider" min="0" max="4" step="0.5" value="0" oninput="onSlider(this.value)">
+      </div>
+      <div class="ratio-block">
+        <div class="ratio-label">total play / work ratio</div>
+        <div class="ratio-track"><div class="ratio-fill" id="ratio-fill" style="width:25%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bubble-stage" id="bubble-stage"></div>
+</div>
+
+<script>
+  const DAYS = [
+    {
+      name: 'Monday',
+      work: 9, play: 3,
+      activities: [
+        { name: 'internship', hours: 6, type: 'work' },
+        { name: 'class',      hours: 3, type: 'work' },
+        { name: 'work',   hours: 0, type: 'work' },
+        { name: 'homework',        hours: 0, type: 'work' },
+        { name: 'freelance',        hours: 0, type: 'work' },
+      ],
+      bubbles: [
+        { color: '#5D6739', size: 10, energy: 0 },
+        { color: '#2D548A', size: 10,  energy: 0 },
+        { color: '#BD692B', size: 100, energy: 3 },
+        { color: '#96AEBA', size: 200,  energy: 0 },
+        { color: '#872600', size: 10,  energy: 0 },
+      ]
+    },
+    {
+      name: 'Tuesday',
+      work: 8.5, play: 5,
+      activities: [
+       { name: 'internship', hours: 0, type: 'work' },
+        { name: 'class',      hours: 4.5, type: 'work' },
+        { name: 'work',   hours: 4, type: 'work' },
+        { name: 'homework',        hours: 0, type: 'work' },
+        { name: 'freelance',        hours: 0, type: 'work' },
+      ],
+      bubbles: [
+        { color: '#5D6739', size: 300, energy: 3 },
+        { color: '#2D548A', size: 100,  energy: 1 },
+        { color: '#BD692B', size: 10, energy: 3 },
+        { color: '#96AEBA', size: 10,  energy: 2 },
+        { color: '#872600', size: 10,  energy: 1 },
+      ]
+    },
+    {
+      name: 'Wednesday',
+      work: 7, play: 6,
+      activities: [
+        { name: 'internship', hours: 7, type: 'work' },
+        { name: 'class',      hours: 0, type: 'work' },
+        { name: 'work',   hours: 4, type: 'work' },
+        { name: 'homework',        hours: 0, type: 'work' },
+        { name: 'freelance',        hours: 0, type: 'work' },
+      ],
+      bubbles: [
+        { color: '#5D6739', size: 10, energy: 3 },
+        { color: '#2D548A', size: 100,  energy: 1 },
+        { color: '#BD692B', size: 100, energy: 3 },
+        { color: '#96AEBA', size: 10,  energy: 2 },
+        { color: '#872600', size: 10,  energy: 1 },
+      ]
+    },
+    {
+      name: 'Thursday',
+      work: 11.5, play: 0,
+      activities: [
+    { name: 'internship', hours: 6, type: 'work' },
+        { name: 'class',      hours: 3, type: 'work' },
+        { name: 'work',   hours: 2, type: 'play' },
+        { name: 'homework',        hours: 1, type: 'play' },
+        { name: 'freelance',        hours: 1, type: 'play' },
+      ],
+      bubbles: [
+     { color: '#5D6739', size: 10, energy: 3 },
+        { color: '#2D548A', size: 10,  energy: 1 },
+        { color: '#BD692B', size: 10, energy: 3 },
+        { color: '#96AEBA', size: 10,  energy: 2 },
+        { color: '#872600', size: 10,  energy: 1 },
+      ]
+    },
+    {
+      name: 'Friday',
+      work: 4.5, play: 7,
+      activities: [
+      { name: 'internship', hours: 4.5, type: 'work' },
+        { name: 'class',      hours: 0, type: 'work' },
+        { name: 'work',   hours: 0, type: 'work' },
+        { name: 'homework',        hours: 0, type: 'work' },
+        { name: 'freelance',        hours: 0, type: 'work' },
+      ],
+      bubbles: [
+         { color: '#5D6739', size: 200, energy: 3 },
+        { color: '#2D548A', size: 10,  energy: 1 },
+        { color: '#BD692B', size: 200, energy: 3 },
+        { color: '#96AEBA', size: 10,  energy: 2 },
+        { color: '#872600', size: 300,  energy: 1 },
+      ]
+    },
+    {
+      name: 'Saturday',
+      work: 5, play: 4,
+      activities: [
+     { name: 'internship', hours: 0, type: 'work' },
+        { name: 'class',      hours: 0, type: 'work' },
+        { name: 'work',   hours: 0, type: 'play' },
+        { name: 'homework',        hours: 4, type: 'play' },
+        { name: 'freelance',        hours: 1, type: 'play' },,
+      ],
+      bubbles: [
+        { color: '#5D6739', size: 100, energy: 3 },
+        { color: '#2D548A', size: 10,  energy: 1 },
+        { color: '#BD692B', size: 10, energy: 3 },
+        { color: '#96AEBA', size: 10,  energy: 2 },
+        { color: '#872600', size: 200,  energy: 1 },
+      ]
+    },
+    {
+      name: 'Sunday',
+      work: 2, play: 8,
+      activities: [
+       { name: 'internship', hours: 0, type: 'work' },
+        { name: 'class',      hours: 0, type: 'work' },
+        { name: 'work',   hours: 0, type: 'play' },
+        { name: 'homework',        hours: 1, type: 'play' },
+        { name: 'freelance',        hours: 1, type: 'play' },
+      ],
+      bubbles: [
+        { color: '#5D6739', size: 10, energy: 3 },
+        { color: '#2D548A', size: 400,  energy: 1 },
+        { color: '#BD692B', size: 300, energy: 3 },
+        { color: '#96AEBA', size: 10,  energy: 2 },
+        { color: '#872600', size: 100,  energy: 1 },
+      ]
+    }
+  ];
+
+  const MAX_HOURS = 12;
+  const MAX_SHIFT = 4;
+
+  let currentDay = 0;
+  let currentShift = 0;
+  let bubbleElements = [];
+  let driftTimers = [];
+
+  function switchDay(idx) {
+    currentDay = idx;
+    currentShift = 0;
+    document.getElementById('slider').value = 0;
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', i === idx);
+    });
+    render();
+  }
+
+  function onSlider(val) {
+    currentShift = parseFloat(val);
+    render();
+  }
+
+  function render() {
+    const day = DAYS[currentDay];
+    const adjWork = Math.max(0, day.work - currentShift);
+    const adjPlay = day.play + currentShift;
+    const total = adjWork + adjPlay;
+
+    document.getElementById('work-display').textContent = adjWork + 'h';
+    document.getElementById('play-display').textContent = adjPlay + 'h';
+    document.getElementById('shift-label').textContent = currentShift;
+
+    const playRatio = total > 0 ? (adjPlay / total) * 100 : 0;
+    document.getElementById('ratio-fill').style.width = playRatio + '%';
+
+    const container = document.getElementById('activities');
+    container.innerHTML = '';
+    day.activities.forEach(act => {
+      let displayHours = act.hours;
+      if (act.type === 'work' && currentShift > 0 && day.work > 0) {
+        const workFraction = act.hours / day.work;
+        displayHours = Math.max(0, act.hours - workFraction * currentShift);
+      }
+      const pct = Math.min(100, (displayHours / MAX_HOURS) * 100);
+      const row = document.createElement('div');
+      row.className = 'activity-row';
+      row.innerHTML = `
+        <div class="activity-label">${act.name}</div>
+        <div class="activity-bar-track">
+          <div class="activity-bar-fill" style="width:${pct}%"></div>
+        </div>`;
+      container.appendChild(row);
+    });
+
+    renderBubbles();
+  }
+
+  function renderBubbles() {
+    const day = DAYS[currentDay];
+    const stage = document.getElementById('bubble-stage');
+    const W = stage.offsetWidth;
+    const H = stage.offsetHeight;
+
+    driftTimers.forEach(t => clearTimeout(t));
+    driftTimers = [];
+
+    const sizeFactor = 1 + (currentShift / MAX_SHIFT) * 1.2;
+
+    const existingIds = bubbleElements.map(b => b.dataset.id).join(',');
+    const neededIds = day.bubbles.map((_, i) => `${currentDay}-${i}`).join(',');
+    const needsRebuild = existingIds !== neededIds;
+
+    if (needsRebuild) {
+      bubbleElements.forEach(b => {
+        b.style.opacity = '0';
+        b.style.transform = 'scale(0.3) translate(0,60px)';
+        const old = b;
+        setTimeout(() => old.remove(), 700);
+      });
+      bubbleElements = [];
+
+      day.bubbles.forEach((bub, i) => {
+        const el = document.createElement('div');
+        el.className = 'bubble';
+        el.dataset.id = `${currentDay}-${i}`;
+        const baseSize = bub.size * sizeFactor;
+        el.style.width = baseSize + 'px';
+        el.style.height = baseSize + 'px';
+        el.style.background = bub.color;
+        el.style.left = (Math.random() * Math.max(0, W - baseSize)) + 'px';
+        el.style.top = (Math.random() * Math.max(0, H - baseSize)) + 'px';
+        stage.appendChild(el);
+        bubbleElements.push(el);
+
+        const delay = i * 180 + 80;
+        driftTimers.push(setTimeout(() => {
+          el.classList.add('visible');
+          startDrift(el, W, H);
+        }, delay));
+      });
+    } else {
+      bubbleElements.forEach((el, i) => {
+        const baseSize = day.bubbles[i].size * sizeFactor;
+        el.style.width = baseSize + 'px';
+        el.style.height = baseSize + 'px';
+      });
+    }
+  }
+
+  function startDrift(el, W, H) {
+    function drift() {
+      const size = parseFloat(el.style.width) || 100;
+      el.style.left = (Math.random() * Math.max(0, W - size)) + 'px';
+      el.style.top = (Math.random() * Math.max(0, H - size)) + 'px';
+      const t = setTimeout(() => {
+        if (document.body.contains(el)) drift();
+      }, 3000 + Math.random() * 6000);
+      driftTimers.push(t);
+    }
+    const t = setTimeout(drift, 1200 + Math.random() * 1000);
+    driftTimers.push(t);
+  }
+
+  render();
+</script>
+</body>
+</html>
